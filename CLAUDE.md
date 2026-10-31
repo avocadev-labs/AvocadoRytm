@@ -29,4 +29,7 @@ JUCE 9 plug-in (VST3 / AU / Standalone) whose editor hosts the USB Instrument Mo
   setting worth recalling with a Live set.
 - Bundles must carry `libAvocadoRytmUI.dylib` next to the binary and `Resources/Fonts`; the CMake post-build step does
   both and re-signs ad hoc. `COPY_PLUGIN_AFTER_BUILD` stays off for that reason; `scripts/install.sh` installs.
+- **Periodic drawing** in the panel goes through `RytmUIClock.shared` (RytmPerformance.swift in the monitor sources), never a
+  bare `Timer`: register a ticker with its channel and let the performance mode pace it. Engine polls (transport, kit,
+  CUE) stay on their own timers. Measure with `RYTM_PERF_BENCH=<seconds>` (see `docs/PERFORMANCE_MODE.md`).
 - No hardware claims without the machine: note what was tested with the Rytm connected and what was not.
