@@ -57,6 +57,7 @@ final class AvocadoRytmPanelHost: NSObject {
     static let stateKeys = ["rytmFinish", "rytmPadMode", "rytmChromaticBase", "rytmSoundTab", "rytmSoundTrigBlock", "rytmSmplFXBlock",
                             "rytmSamplerTrack", "rytmSamplerPage", "rytmAutoCue", "rytmSmplLibraryDrive", "rytmKeyboardCapture",
                             "rytmKeyboardPreset", "rytmPadVelocity", "rytmLocalPattern", "rytmClockOut", "rytmClockBPM", "rytmHostSync",
+                            "rytmSectionsExpanded", "rytmSectionSelected",
                             RytmPerformanceMode.defaultsKey]
     private static var instances: [AvocadoRytmPanelHost] = []
     private static weak var lastActive: AvocadoRytmPanelHost?
