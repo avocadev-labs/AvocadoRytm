@@ -15,11 +15,13 @@ AvocadoRytmEditor::AvocadoRytmEditor(AvocadoRytmProcessor& owner) : AudioProcess
     panelView.setView(avocado_rytm_view(panel));
     addAndMakeVisible(panelView);
 
+    const int savedWidth = processor.editorWidth;
     setResizable(true, true);
     const double ratio = nativeWidth / nativeHeight;
     setResizeLimits(kMinimumWidth, juce::roundToInt(kMinimumWidth / ratio), kMaximumWidth, juce::roundToInt(kMaximumWidth / ratio));
     getConstrainer()->setFixedAspectRatio(ratio);
-    const int width = processor.editorWidth > 0 ? processor.editorWidth : juce::roundToInt(nativeWidth);
+    const int width = savedWidth > 0 ? savedWidth : juce::roundToInt(nativeWidth);
+    constructed = true;
     setSize(width, juce::roundToInt(width / ratio));
 
     processor.onPanelSizeChanged = [this](double width, double height) { nativeSizeChanged(width, height); };
@@ -36,7 +38,9 @@ void AvocadoRytmEditor::paint(juce::Graphics& g) { g.fillAll(kPanelGrey); }
 void AvocadoRytmEditor::resized()
 {
     panelView.setBounds(getLocalBounds());
-    processor.editorWidth = getWidth();
+    // setResizeLimits in the constructor first constrains the empty editor to its minimum; that is not a user choice.
+    if (constructed)
+        processor.editorWidth = getWidth();
 }
 
 /// Keeps the current width and gives the window the panel's new height at that scale.
