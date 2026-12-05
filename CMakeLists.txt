@@ -47,7 +47,6 @@ juce_add_plugin(AvocadoRytm
     MICROPHONE_PERMISSION_TEXT "Play selected Analog Rytm USB audio through your Mac output and record Overbridge stems to this Mac. Nothing is uploaded.")
 
 juce_generate_juce_header(AvocadoRytm)
-juce_add_bundle_resources_directory(AvocadoRytm Fonts)
 
 target_sources(AvocadoRytm PRIVATE
     Source/PluginProcessor.cpp
@@ -74,15 +73,36 @@ target_link_libraries(AvocadoRytm
 
 add_dependencies(AvocadoRytm AvocadoRytmUI)
 
-# Every format bundle carries the Swift panel next to its own binary (install_name @loader_path) and is re-signed.
+# Every format bundle carries the Swift panel next to its own binary (install_name @loader_path) and the Elektron
+# pixel font with its licence under Resources/Fonts (where the panel looks for it), then is re-signed.
 foreach(format VST3 AU Standalone)
     set(bundle_target AvocadoRytm_${format})
     if(TARGET ${bundle_target})
         add_custom_command(TARGET ${bundle_target} POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different "${AVOCADO_RYTM_UI_DYLIB}"
                     "$<TARGET_BUNDLE_CONTENT_DIR:${bundle_target}>/MacOS/libAvocadoRytmUI.dylib"
+            COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/Fonts"
+                    "$<TARGET_BUNDLE_CONTENT_DIR:${bundle_target}>/Resources/Fonts"
             COMMAND codesign --force --deep --sign - "$<TARGET_BUNDLE_DIR:${bundle_target}>"
-            COMMENT "Embedding libAvocadoRytmUI.dylib in ${bundle_target}"
+            COMMENT "Embedding libAvocadoRytmUI.dylib and Fonts in ${bundle_target}"
             VERBATIM)
     endif()
 endforeach()
+
+# Overbridge hosting probe (tools/obprobe): built on request with `cmake --build build --target AvocadoOverbridgeProbe`.
+option(AVOCADO_BUILD_OVERBRIDGE_PROBE "Configure the Overbridge hosting probe" ON)
+if(AVOCADO_BUILD_OVERBRIDGE_PROBE)
+    juce_add_console_app(AvocadoOverbridgeProbe PRODUCT_NAME "obprobe")
+    target_sources(AvocadoOverbridgeProbe PRIVATE tools/obprobe/OverbridgeProbe.cpp)
+    target_compile_definitions(AvocadoOverbridgeProbe PRIVATE
+        JUCE_PLUGINHOST_VST3=1
+        JUCE_PLUGINHOST_AU=1
+        JUCE_MODAL_LOOPS_PERMITTED=1
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_REPORT_APP_USAGE=0)
+    target_link_libraries(AvocadoOverbridgeProbe
+        PRIVATE juce::juce_audio_processors juce::juce_audio_utils juce::juce_gui_extra
+        PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_warning_flags)
+    set_target_properties(AvocadoOverbridgeProbe PROPERTIES EXCLUDE_FROM_ALL TRUE)
+endif()

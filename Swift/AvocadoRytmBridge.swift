@@ -62,7 +62,7 @@ final class AvocadoRytmPanelHost: NSObject {
     let panel: LaneControls
     private let refreshKey = NSButton(title: "Refresh", target: nil, action: nil)
     private let syncKey = NSButton(title: "SYNC", target: nil, action: nil)
-    private let note = NSTextField(labelWithString: "MIDI OUT MIRRORS THE PANEL · SYNC = HOST TEMPO + TRANSPORT")
+    private let note = NSTextField(labelWithString: "HOST MIDI OUT · SYNC = HOST TEMPO + PLAY")
     private let idleImage = brandImage(deluge: false)
     private var pollTimer: Timer?, cueTimer: Timer?
     /// Host MIDI being forwarded to the Rytm: not mirrored back to the host.

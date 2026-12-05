@@ -22,6 +22,7 @@ private:
     juce::NSViewComponent panelView;
     double nativeWidth = 720;
     double nativeHeight = 600;
+    bool constructed = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AvocadoRytmEditor)
 };
