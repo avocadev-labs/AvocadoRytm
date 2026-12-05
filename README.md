@@ -68,11 +68,14 @@ plug-in `AvRy`, bundle `com.avocado.rytm`. Bundles are ad-hoc signed.
 6. **Automation:** 13 levels (BD…CB, FX) and 12 mutes. They are the mixer's CC 95 / CC 94; a fader move or a mute on the
    panel (or reported by the machine) updates the parameter, and automation reaches the machine when its port is present.
 7. **State:** the Live set and presets store the parameters plus the panel's own settings (finish, pad mode, SOUND page,
-   keyboard preset and capture, clock, SYNC, open view). The panel keeps running while the window is closed.
+   keyboard preset and capture, clock, SYNC, performance mode, open view). The panel keeps running while the window is closed.
 8. **Resizing:** drag the window corner; the panel scales at its aspect ratio (vector + text, never blurred). Switching
    PADS / SOUND / REC / MIXR changes the height like the app's popover.
 9. **Device status:** the virtual screen (RYTM OFFLINE → … → ONLINE) and the "Machine:" line are the app's; Refresh looks
    for the USB audio / MIDI again.
+10. **SETTINGS → PERFORMANCE** (bottom row): ECO | BALANCED | FULL choose how often the panel redraws; a leaf marks ECO.
+    Audio, MIDI, automation, SYNC and the machine link are identical in every mode, and with the window closed the panel
+    draws nothing whatever the mode. Numbers and the tier table: `docs/PERFORMANCE_MODE.md`.
 
 Auto CUE is never forced on inside a host (it is in the app); turn `CUE` on by hand to monitor USB audio from the plug-in.
 Settings live in the `local.monitor.rytm` domain, shared with Rytm.app, never in Live's preferences.

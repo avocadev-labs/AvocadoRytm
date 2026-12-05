@@ -30,6 +30,12 @@ final class RytmScaledView: NSView {
         RytmFinish.current.panelBase.setFill()
         bounds.fill()
     }
+    /// The host puts this view into its window when the editor opens and takes it out when it closes: the performance
+    /// clock suspends every panel redraw while it is out.
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        RytmUIClock.shared.refreshActivity()
+    }
     private func rescale() {
         guard nativeSize.width > 0, nativeSize.height > 0, frame.width > 0, frame.height > 0 else { return }
         let scale = min(frame.width / nativeSize.width, frame.height / nativeSize.height)
@@ -50,7 +56,9 @@ final class AvocadoRytmPanelHost: NSObject {
     /// Settings the plug-in state carries, so a Live set or preset brings the panel back as saved.
     static let stateKeys = ["rytmFinish", "rytmPadMode", "rytmChromaticBase", "rytmSoundTab", "rytmSoundTrigBlock", "rytmSmplFXBlock",
                             "rytmSamplerTrack", "rytmSamplerPage", "rytmAutoCue", "rytmSmplLibraryDrive", "rytmKeyboardCapture",
-                            "rytmKeyboardPreset", "rytmPadVelocity", "rytmLocalPattern", "rytmClockOut", "rytmClockBPM", "rytmHostSync"]
+                            "rytmKeyboardPreset", "rytmPadVelocity", "rytmLocalPattern", "rytmClockOut", "rytmClockBPM", "rytmHostSync",
+                            "rytmSectionsExpanded", "rytmSectionSelected",
+                            RytmPerformanceMode.defaultsKey]
     private static var instances: [AvocadoRytmPanelHost] = []
     private static weak var lastActive: AvocadoRytmPanelHost?
 
@@ -65,6 +73,8 @@ final class AvocadoRytmPanelHost: NSObject {
     private let note = NSTextField(labelWithString: "HOST MIDI OUT · SYNC = HOST TEMPO + PLAY")
     private let idleImage = brandImage(deluge: false)
     private var pollTimer: Timer?, cueTimer: Timer?
+    /// UI-only jobs on the performance clock: the waveform mark and the finish / appearance check.
+    private var markTicker: RytmUITicker?, appearanceTicker: RytmUITicker?
     /// Host MIDI being forwarded to the Rytm: not mirrored back to the host.
     private var forwarding = false
     private var hostPlaying: Bool?
@@ -102,10 +112,15 @@ final class AvocadoRytmPanelHost: NSObject {
         let poll = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(poll, forMode: .common); pollTimer = poll
         cueTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.panel.keepCueOn() }
+        RytmUIClock.shared.attachPanel(content)
+        markTicker = RytmUIClock.shared.add(.visualization, view: panel.playbackMark, polls: true) { [weak self] in self?.showPlaybackMark() }
+        appearanceTicker = RytmUIClock.shared.add(.statusPoll, view: content, polls: true) { [weak self] in self?.followFinish() }
     }
 
     func destroy() {
         pollTimer?.invalidate(); cueTimer?.invalidate()
+        markTicker = nil; appearanceTicker = nil
+        RytmUIClock.shared.detachPanel(content)
         panel.lane?.stop(); panel.lane = nil
         panel.rytmLink?.stopPolling()
         panel.transport?.setClock(on: false)
@@ -146,12 +161,21 @@ final class AvocadoRytmPanelHost: NSObject {
 
     // MARK: - Timers (what `Monitor.updatePlaybackMarks` does for every row)
 
+    /// 20 Hz engine poll, editor open or closed: transport state, connection phase and AUTO CUE follow (`followMachine`).
+    /// Its views redraw only when a value changes; the pure drawing jobs below run on the performance clock instead.
     private func tick() {
         panel.updateTransportStatus()
-        let image = panel.lane.map { waveformImage($0.visualEnvelope()) } ?? idleImage
-        panel.playbackMark.image = image
-        panel.playbackMark.toolTip = panel.lane == nil ? "Click to listen" : "Click to stop"
         if content.window?.isKeyWindow == true { Self.lastActive = self }
+    }
+    private func showPlaybackMark() {
+        guard let lane = panel.lane else {
+            if panel.playbackMark.image !== idleImage { panel.playbackMark.image = idleImage; panel.playbackMark.toolTip = "Click to listen" }
+            return
+        }
+        panel.playbackMark.image = waveformImage(lane.visualEnvelope())
+        panel.playbackMark.toolTip = "Click to stop"
+    }
+    private func followFinish() {
         let appearance = RytmFinish.current.appearance
         if scaled.appearance !== appearance { scaled.appearance = appearance; scaled.needsDisplay = true }
     }
@@ -212,6 +236,7 @@ final class AvocadoRytmPanelHost: NSObject {
             if let wrapped = value as? [String: String], let base64 = wrapped["__data"] { monitorDefaults.set(Data(base64Encoded: base64), forKey: key) }
             else { monitorDefaults.set(value, forKey: key) }
         }
+        RytmPerformanceMode.storedValueChanged()
         panel.rytmFinishSwitch.finish = RytmFinish.current
         panel.applyRytmFinish()
         if let raw = monitorDefaults.object(forKey: "rytmPadMode") as? Int, let mode = RytmPadMode(rawValue: raw) { panel.rytmPadModes.mode = mode }
