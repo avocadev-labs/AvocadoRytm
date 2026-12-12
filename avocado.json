@@ -1,0 +1,37 @@
+{
+  "architectures": [
+    "arm64"
+  ],
+  "bundleIdentifier": "com.avocado.rytm",
+  "components": [
+    {
+      "destination": "~/Library/Audio/Plug-Ins/VST3",
+      "kind": "vst3",
+      "path": "Avocado Rytm.vst3"
+    },
+    {
+      "destination": "~/Library/Audio/Plug-Ins/Components",
+      "kind": "au",
+      "path": "Avocado Rytm.component"
+    }
+  ],
+  "id": "avocado-rytm",
+  "name": "Avocado Rytm",
+  "platforms": [
+    "macOS"
+  ],
+  "repository": "dorefraim-dev/AvocadoRytm",
+  "summary": "Analog Rytm plug-in (VST3 and AU).",
+  "tags": [
+    "DRUM",
+    "HARDWARE COMPANION"
+  ],
+  "type": "plugin",
+  "build": {
+    "command": "cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --target AvocadoRytm_VST3 AvocadoRytm_AU",
+    "products": [
+      "build/AvocadoRytm_artefacts/Release/VST3/Avocado Rytm.vst3",
+      "build/AvocadoRytm_artefacts/Release/AU/Avocado Rytm.component"
+    ]
+  }
+}
