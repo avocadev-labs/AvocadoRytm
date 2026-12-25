@@ -20,7 +20,7 @@
   "platforms": [
     "macOS"
   ],
-  "repository": "dorefraim-dev/AvocadoRytm",
+  "repository": "avocadev-labs/AvocadoRytm",
   "summary": "Analog Rytm plug-in (VST3 and AU).",
   "tags": [
     "DRUM",
